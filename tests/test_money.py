@@ -5,7 +5,7 @@ only way to divide a Money value, and it must always re-sum exactly to the
 original — that's the property test hypothesis drives at the end of this file.
 """
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 from hypothesis import given
@@ -206,6 +206,16 @@ def test_from_rupees_negative():
 def test_from_rupees_rounds_half_up():
     # 1.005 rupees == 100.5 paise -> rounds up to 101
     assert Money.from_rupees("1.005") == Money(101)
+
+
+@pytest.mark.parametrize(
+    ("rupees", "expected"),
+    [("1.23499", 123), (Decimal("-1.23499"), -123), ("999.995", 100000), ("-0.005", -1)],
+)
+def test_from_rupees_rounds_once_independent_of_context(rupees, expected):
+    with localcontext() as context:
+        context.prec = 5
+        assert Money.from_rupees(rupees).paise == expected
 
 
 def test_to_rupees_str_positive():
