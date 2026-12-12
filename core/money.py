@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
 from functools import total_ordering
 
 
@@ -37,7 +37,10 @@ class Money:
             value = Decimal(value)
         if not isinstance(value, Decimal):
             raise TypeError(f"Money.from_rupees expects str or Decimal, got {type(value).__name__}")
-        paise = int((value * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        # Leave room for two decimal places and a carry, regardless of the caller's precision.
+        context = Context(prec=max(3, value.adjusted() + 4), rounding=ROUND_HALF_UP)
+        rounded = context.quantize(value, Decimal("0.01"))
+        paise = int(context.scaleb(rounded, 2))
         return cls(paise, currency)
 
     def to_rupees_str(self) -> str:
